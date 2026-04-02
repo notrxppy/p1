@@ -1,0 +1,1865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>APEX — Redefine Motion</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@300;400;600&family=Barlow+Condensed:wght@300;700&display=swap" rel="stylesheet"/>
+
+<!-- Three.js & GSAP -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+<style>
+/* ============================================================
+   CSS VARIABLES & RESET
+   ============================================================ */
+:root {
+  --bg:        #03030a;
+  --bg2:       #07071a;
+  --accent:    #00d4ff;
+  --accent2:   #7b2fff;
+  --accent3:   #ff3cac;
+  --text:      #e8e8f0;
+  --muted:     #5a5a7a;
+  --glass:     rgba(255,255,255,0.04);
+  --glass-b:   rgba(0,212,255,0.08);
+  --font-head: 'Bebas Neue', sans-serif;
+  --font-body: 'Barlow', sans-serif;
+  --font-cond: 'Barlow Condensed', sans-serif;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 300;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ============================================================
+   CUSTOM CURSOR
+   ============================================================ */
+#cursor {
+  position: fixed;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%,-50%);
+  transition: width .2s, height .2s, background .2s;
+  mix-blend-mode: screen;
+}
+#cursor-ring {
+  position: fixed;
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(0,212,255,0.4);
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%,-50%);
+  transition: transform .1s ease-out, width .3s, height .3s, border-color .3s;
+}
+body:hover #cursor { opacity: 1; }
+
+/* ============================================================
+   LOADING SCREEN
+   ============================================================ */
+#loader {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+}
+.loader-brand {
+  font-family: var(--font-head);
+  font-size: clamp(60px, 12vw, 120px);
+  letter-spacing: 0.15em;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  opacity: 0;
+}
+.loader-bar-wrap {
+  width: 280px; height: 2px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.loader-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 2px;
+  transition: width 0.05s linear;
+}
+.loader-pct {
+  font-family: var(--font-cond);
+  font-size: 13px;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  padding: 24px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 1000;
+  transition: background .4s;
+}
+nav.scrolled {
+  background: rgba(3,3,10,0.85);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(0,212,255,0.06);
+}
+.nav-logo {
+  font-family: var(--font-head);
+  font-size: 28px;
+  letter-spacing: 0.2em;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-decoration: none;
+}
+.nav-links {
+  display: flex; gap: 40px; list-style: none;
+}
+.nav-links a {
+  font-family: var(--font-cond);
+  font-size: 13px;
+  letter-spacing: 0.25em;
+  color: var(--muted);
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color .2s;
+}
+.nav-links a:hover { color: var(--accent); }
+.nav-cta {
+  font-family: var(--font-cond);
+  font-size: 12px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  padding: 10px 24px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  background: transparent;
+  border-radius: 2px;
+  cursor: none;
+  transition: background .2s, color .2s;
+}
+.nav-cta:hover { background: var(--accent); color: var(--bg); }
+
+/* ============================================================
+   HERO SECTION
+   ============================================================ */
+#hero {
+  position: relative;
+  width: 100%; height: 100vh;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+#hero-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+}
+
+/* Radial vignette overlay */
+#hero::after {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 60% at 75% 50%, transparent 0%, rgba(3,3,10,0.5) 100%),
+    radial-gradient(ellipse 100% 60% at 50% 100%, rgba(3,3,10,0.9) 0%, transparent 60%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hero-content {
+  position: relative; z-index: 3;
+  padding: 0 8vw;
+  max-width: 680px;
+}
+.hero-eyebrow {
+  font-family: var(--font-cond);
+  font-size: 12px;
+  letter-spacing: 0.4em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+  opacity: 0;
+}
+.hero-title {
+  font-family: var(--font-head);
+  font-size: clamp(72px, 9vw, 140px);
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  color: #fff;
+  margin-bottom: 28px;
+  opacity: 0;
+}
+.hero-title span {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.hero-sub {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--muted);
+  max-width: 380px;
+  margin-bottom: 48px;
+  opacity: 0;
+}
+.hero-btns {
+  display: flex; gap: 16px; flex-wrap: wrap;
+  opacity: 0;
+}
+.btn-primary {
+  font-family: var(--font-cond);
+  font-size: 13px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  padding: 16px 40px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #fff;
+  border: none;
+  border-radius: 2px;
+  cursor: none;
+  transition: opacity .2s, transform .2s;
+}
+.btn-primary:hover { opacity: 0.85; transform: translateY(-2px); }
+.btn-outline {
+  font-family: var(--font-cond);
+  font-size: 13px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  padding: 16px 40px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 2px;
+  cursor: none;
+  transition: border-color .2s, color .2s;
+}
+.btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Hero stats row */
+.hero-stats {
+  position: absolute;
+  bottom: 48px; right: 8vw;
+  display: flex; gap: 40px;
+  z-index: 3;
+  opacity: 0;
+}
+.hero-stat { text-align: right; }
+.hero-stat-num {
+  font-family: var(--font-head);
+  font-size: 42px;
+  color: #fff;
+  line-height: 1;
+}
+.hero-stat-num span { color: var(--accent); font-size: 20px; }
+.hero-stat-label {
+  font-family: var(--font-cond);
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* Scroll hint */
+.scroll-hint {
+  position: absolute;
+  bottom: 48px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 10px;
+  opacity: 0;
+}
+.scroll-line {
+  width: 1px; height: 56px;
+  background: linear-gradient(to bottom, var(--accent), transparent);
+  animation: scrollPulse 2s ease-in-out infinite;
+}
+@keyframes scrollPulse {
+  0%,100% { opacity: 0.3; transform: scaleY(1); }
+  50% { opacity: 1; transform: scaleY(1.15); }
+}
+.scroll-label {
+  font-family: var(--font-cond);
+  font-size: 10px;
+  letter-spacing: 0.4em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   SECTION SHARED
+   ============================================================ */
+section { position: relative; }
+
+.section-eyebrow {
+  font-family: var(--font-cond);
+  font-size: 11px;
+  letter-spacing: 0.45em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.section-title {
+  font-family: var(--font-head);
+  font-size: clamp(48px, 6vw, 88px);
+  line-height: 0.95;
+  color: #fff;
+  letter-spacing: 0.04em;
+}
+.section-title span { color: var(--accent); }
+
+/* ============================================================
+   SHOWCASE SECTION
+   ============================================================ */
+#showcase {
+  padding: 120px 8vw;
+  background: var(--bg);
+}
+
+.showcase-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 80px;
+}
+.showcase-desc {
+  max-width: 360px;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+/* Car selector tabs */
+.car-tabs {
+  display: flex; gap: 2px;
+  margin-bottom: 56px;
+}
+.car-tab {
+  font-family: var(--font-cond);
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  padding: 12px 28px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid rgba(255,255,255,0.06);
+  cursor: none;
+  transition: all .25s;
+}
+.car-tab.active, .car-tab:hover {
+  background: var(--glass-b);
+  color: var(--accent);
+  border-color: rgba(0,212,255,0.2);
+}
+
+/* 3D Showcase canvas */
+#showcase-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 520px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: radial-gradient(ellipse 80% 60% at 50% 50%, rgba(0,212,255,0.03) 0%, transparent 70%);
+}
+#showcase-canvas {
+  width: 100%; height: 100%;
+  display: block;
+}
+
+/* Rotate hint */
+.rotate-hint {
+  position: absolute;
+  bottom: 24px; right: 24px;
+  font-family: var(--font-cond);
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+  text-transform: uppercase;
+  display: flex; align-items: center; gap: 10px;
+}
+.rotate-icon {
+  width: 22px; height: 22px;
+  border: 1px solid var(--muted);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px;
+  animation: spin 4s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Color pickers */
+.color-row {
+  display: flex; gap: 14px;
+  margin-top: 32px;
+  align-items: center;
+}
+.color-label {
+  font-family: var(--font-cond);
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-right: 8px;
+}
+.color-dot {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  cursor: none;
+  transition: transform .2s, box-shadow .2s;
+  border: 2px solid transparent;
+}
+.color-dot:hover, .color-dot.active {
+  transform: scale(1.25);
+  box-shadow: 0 0 12px currentColor;
+  border-color: rgba(255,255,255,0.3);
+}
+
+/* ============================================================
+   FEATURES SECTION
+   ============================================================ */
+#features {
+  padding: 120px 8vw;
+  background: var(--bg2);
+  overflow: hidden;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin-top: 80px;
+}
+
+.feat-card {
+  background: var(--glass);
+  border: 1px solid rgba(255,255,255,0.04);
+  padding: 48px 40px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .3s, background .3s;
+}
+.feat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  transform: scaleX(0);
+  transition: transform .4s;
+}
+.feat-card:hover::before { transform: scaleX(1); }
+.feat-card:hover {
+  background: var(--glass-b);
+  border-color: rgba(0,212,255,0.12);
+}
+.feat-card:hover .feat-icon { color: var(--accent); transform: scale(1.1); }
+
+.feat-icon {
+  font-size: 40px;
+  margin-bottom: 28px;
+  color: var(--muted);
+  transition: color .3s, transform .3s;
+  display: block;
+}
+.feat-num {
+  font-family: var(--font-head);
+  font-size: 64px;
+  line-height: 1;
+  color: #fff;
+  margin-bottom: 8px;
+}
+.feat-unit {
+  font-family: var(--font-cond);
+  font-size: 18px;
+  color: var(--accent);
+  vertical-align: super;
+  margin-left: 4px;
+}
+.feat-label {
+  font-family: var(--font-cond);
+  font-size: 11px;
+  letter-spacing: 0.35em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+.feat-desc {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+/* Glassmorphism accent card */
+.feat-card.accent {
+  background: linear-gradient(135deg, rgba(0,212,255,0.07), rgba(123,47,255,0.07));
+  border-color: rgba(0,212,255,0.15);
+}
+
+/* ============================================================
+   INTERIOR SECTION
+   ============================================================ */
+#interior {
+  padding: 120px 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.interior-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  min-height: 600px;
+}
+
+#interior-canvas-wrap {
+  position: relative;
+  height: 600px;
+  overflow: hidden;
+}
+#interior-canvas {
+  width: 100%; height: 100%;
+  display: block;
+}
+
+.interior-content {
+  padding: 80px 8vw 80px 60px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--bg2);
+}
+
+.interior-features {
+  margin-top: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.int-feat {
+  display: flex; align-items: flex-start; gap: 20px;
+  padding: 24px;
+  background: var(--glass);
+  border: 1px solid rgba(255,255,255,0.04);
+  border-radius: 2px;
+  transition: border-color .3s, transform .3s;
+}
+.int-feat:hover {
+  border-color: rgba(0,212,255,0.15);
+  transform: translateX(6px);
+}
+.int-feat-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.int-feat-title {
+  font-family: var(--font-cond);
+  font-size: 14px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #fff;
+  margin-bottom: 4px;
+}
+.int-feat-desc {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ============================================================
+   PERFORMANCE SECTION
+   ============================================================ */
+#performance {
+  padding: 120px 8vw;
+  background: var(--bg);
+}
+
+.perf-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+  margin-top: 80px;
+}
+
+/* Speedometer */
+.speedometer-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+#speedometer-canvas {
+  width: 360px;
+  height: 360px;
+  max-width: 100%;
+}
+
+/* Stat bars */
+.stat-bars { display: flex; flex-direction: column; gap: 32px; }
+
+.stat-row {}
+.stat-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.stat-name {
+  font-family: var(--font-cond);
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.stat-value {
+  font-family: var(--font-head);
+  font-size: 18px;
+  color: var(--accent);
+}
+.stat-bar-bg {
+  height: 3px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.stat-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  width: 0%;
+  transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ============================================================
+   CTA SECTION
+   ============================================================ */
+#cta {
+  padding: 160px 8vw;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+#cta::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 50%, rgba(0,212,255,0.06) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 30% 30%, rgba(123,47,255,0.05) 0%, transparent 60%);
+  pointer-events: none;
+}
+.cta-title {
+  font-family: var(--font-head);
+  font-size: clamp(56px, 8vw, 120px);
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  color: #fff;
+  margin-bottom: 32px;
+}
+.cta-title span { color: var(--accent); }
+.cta-sub {
+  font-size: 16px;
+  color: var(--muted);
+  max-width: 480px;
+  margin: 0 auto 56px;
+  line-height: 1.7;
+}
+.cta-btns { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+footer {
+  padding: 60px 8vw;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.footer-logo {
+  font-family: var(--font-head);
+  font-size: 24px;
+  letter-spacing: 0.2em;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.footer-links {
+  display: flex; gap: 32px; list-style: none;
+}
+.footer-links a {
+  font-family: var(--font-cond);
+  font-size: 12px;
+  letter-spacing: 0.25em;
+  color: var(--muted);
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color .2s;
+}
+.footer-links a:hover { color: var(--accent); }
+.footer-copy {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.05em;
+}
+
+/* ============================================================
+   NOISE OVERLAY (subtle texture)
+   ============================================================ */
+.noise-overlay {
+  position: fixed; inset: 0;
+  pointer-events: none;
+  z-index: 9997;
+  opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+}
+
+/* ============================================================
+   HORIZONTAL RULE DECORATIVE
+   ============================================================ */
+.deco-line {
+  width: 60px; height: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  margin-bottom: 20px;
+}
+
+/* ============================================================
+   REVEAL ANIMATIONS (JS-driven)
+   ============================================================ */
+.reveal { opacity: 0; transform: translateY(40px); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media(max-width: 960px) {
+  .features-grid { grid-template-columns: 1fr 1fr; }
+  .interior-inner { grid-template-columns: 1fr; }
+  .perf-layout { grid-template-columns: 1fr; gap: 48px; }
+  .showcase-header { flex-direction: column; align-items: flex-start; gap: 24px; }
+  nav { padding: 20px 24px; }
+  .nav-links { display: none; }
+}
+@media(max-width: 600px) {
+  .features-grid { grid-template-columns: 1fr; }
+  .hero-stats { display: none; }
+  footer { flex-direction: column; text-align: center; }
+  .footer-links { flex-wrap: wrap; justify-content: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- Noise texture overlay -->
+<div class="noise-overlay"></div>
+
+<!-- Custom cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- ============================================================
+     LOADER
+     ============================================================ -->
+<div id="loader">
+  <div class="loader-brand">APEX</div>
+  <div class="loader-bar-wrap">
+    <div class="loader-bar" id="loader-bar"></div>
+  </div>
+  <div class="loader-pct" id="loader-pct">0%</div>
+</div>
+
+<!-- ============================================================
+     NAV
+     ============================================================ -->
+<nav id="nav">
+  <a class="nav-logo" href="#">APEX</a>
+  <ul class="nav-links">
+    <li><a href="#showcase">Models</a></li>
+    <li><a href="#features">Specs</a></li>
+    <li><a href="#interior">Interior</a></li>
+    <li><a href="#performance">Performance</a></li>
+  </ul>
+  <button class="nav-cta">Configure</button>
+</nav>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+
+  <div class="hero-content">
+    <div class="hero-eyebrow reveal">The Future of Speed</div>
+    <h1 class="hero-title reveal">REDEFINE<br/><span>MOTION</span></h1>
+    <p class="hero-sub reveal">Zero to 100 km/h in 2.1 seconds. A machine built not just to move — but to transcend.</p>
+    <div class="hero-btns reveal">
+      <button class="btn-primary">Explore Now</button>
+      <button class="btn-outline">Watch Film</button>
+    </div>
+  </div>
+
+  <div class="hero-stats reveal">
+    <div class="hero-stat">
+      <div class="hero-stat-num" id="stat-spd">0<span>s</span></div>
+      <div class="hero-stat-label">0—100 km/h</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num" id="stat-hp">0<span>hp</span></div>
+      <div class="hero-stat-label">Horsepower</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num" id="stat-top">0<span>+</span></div>
+      <div class="hero-stat-label">Top Speed km/h</div>
+    </div>
+  </div>
+
+  <div class="scroll-hint reveal" id="scroll-hint">
+    <div class="scroll-line"></div>
+    <div class="scroll-label">Scroll</div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SHOWCASE
+     ============================================================ -->
+<section id="showcase">
+  <div class="showcase-header">
+    <div>
+      <div class="deco-line"></div>
+      <p class="section-eyebrow reveal">The Collection</p>
+      <h2 class="section-title reveal">THREE<br/><span>LEGENDS</span></h2>
+    </div>
+    <p class="showcase-desc reveal">Each model crafted with obsessive precision. Drag to rotate. Scroll to explore every angle of mechanical perfection.</p>
+  </div>
+
+  <div class="car-tabs reveal">
+    <button class="car-tab active" data-model="0">GT — 900</button>
+    <button class="car-tab" data-model="1">Phantom X</button>
+    <button class="car-tab" data-model="2">Noir Edition</button>
+  </div>
+
+  <div id="showcase-canvas-wrap">
+    <canvas id="showcase-canvas"></canvas>
+    <div class="rotate-hint">
+      <span class="rotate-icon">↻</span>
+      <span>Drag to Rotate</span>
+    </div>
+  </div>
+
+  <div class="color-row reveal">
+    <span class="color-label">Color</span>
+    <div class="color-dot active" style="background:#00d4ff; color:#00d4ff;" data-color="0x00d4ff"></div>
+    <div class="color-dot" style="background:#ff3cac; color:#ff3cac;" data-color="0xff3cac"></div>
+    <div class="color-dot" style="background:#f5f5f0; color:#f5f5f0;" data-color="0xf5f5f0"></div>
+    <div class="color-dot" style="background:#ff6a00; color:#ff6a00;" data-color="0xff6a00"></div>
+    <div class="color-dot" style="background:#2dff6a; color:#2dff6a;" data-color="0x2dff6a"></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FEATURES
+     ============================================================ -->
+<section id="features">
+  <div class="deco-line"></div>
+  <p class="section-eyebrow reveal">Engineering</p>
+  <h2 class="section-title reveal">BUILT FOR<br/><span>LEGENDS</span></h2>
+
+  <div class="features-grid">
+    <div class="feat-card reveal">
+      <span class="feat-icon">⚡</span>
+      <div class="feat-num">2.1<span class="feat-unit">s</span></div>
+      <div class="feat-label">0–100 km/h</div>
+      <p class="feat-desc">Tri-motor all-wheel drive launches you forward with relentless, unwavering torque across the entire rev range.</p>
+    </div>
+    <div class="feat-card accent reveal">
+      <span class="feat-icon">🔥</span>
+      <div class="feat-num">1020<span class="feat-unit">hp</span></div>
+      <div class="feat-label">Peak Horsepower</div>
+      <p class="feat-desc">Three electric motors deliver a combined output that eclipses almost every production vehicle on the planet.</p>
+    </div>
+    <div class="feat-card reveal">
+      <span class="feat-icon">🏁</span>
+      <div class="feat-num">340<span class="feat-unit">+</span></div>
+      <div class="feat-label">Top Speed km/h</div>
+      <p class="feat-desc">Aerodynamic form follows function — every crease, duct, and surface tuned in the wind tunnel for maximum velocity.</p>
+    </div>
+    <div class="feat-card reveal">
+      <span class="feat-icon">🛡️</span>
+      <div class="feat-num">640<span class="feat-unit">km</span></div>
+      <div class="feat-label">Range (WLTP)</div>
+      <p class="feat-desc">A 120 kWh ultra-density cell architecture with active thermal management keeps you moving further than ever before.</p>
+    </div>
+    <div class="feat-card reveal">
+      <span class="feat-icon">💎</span>
+      <div class="feat-num">18<span class="feat-unit">min</span></div>
+      <div class="feat-label">10–80% Charge</div>
+      <p class="feat-desc">800V architecture enables 350 kW peak charging — a 5-minute stop at a superstation adds over 200 km of range.</p>
+    </div>
+    <div class="feat-card accent reveal">
+      <span class="feat-icon">🌌</span>
+      <div class="feat-num">4K<span class="feat-unit">AI</span></div>
+      <div class="feat-label">Vision Processing</div>
+      <p class="feat-desc">Nine cameras, five radars, and twelve ultrasonic sensors feed a custom neural processing unit with 144 TOPS compute.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     INTERIOR
+     ============================================================ -->
+<section id="interior">
+  <div class="interior-inner">
+    <div id="interior-canvas-wrap">
+      <canvas id="interior-canvas"></canvas>
+    </div>
+    <div class="interior-content">
+      <div class="deco-line"></div>
+      <p class="section-eyebrow reveal">The Cabin</p>
+      <h2 class="section-title reveal">INFINITE<br/><span>SANCTUARY</span></h2>
+
+      <div class="interior-features">
+        <div class="int-feat reveal">
+          <span class="int-feat-icon">🖥️</span>
+          <div>
+            <div class="int-feat-title">48" Hyperscreen</div>
+            <p class="int-feat-desc">A single curved glass panel spans the entire dashboard, housing an OLED triptych display with 3D haptic feedback.</p>
+          </div>
+        </div>
+        <div class="int-feat reveal">
+          <span class="int-feat-icon">🎵</span>
+          <div>
+            <div class="int-feat-title">Burmester 3D Sound</div>
+            <p class="int-feat-desc">22 speakers, 1430W, nine-channel amplification — a concert hall that travels with you at 340 km/h.</p>
+          </div>
+        </div>
+        <div class="int-feat reveal">
+          <span class="int-feat-icon">🪑</span>
+          <div>
+            <div class="int-feat-title">Zero-G Massaging Seats</div>
+            <p class="int-feat-desc">Multi-contour seats with 18-way electric adjustment, heating, ventilation, and zero-gravity recline position.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     PERFORMANCE
+     ============================================================ -->
+<section id="performance">
+  <div class="deco-line"></div>
+  <p class="section-eyebrow reveal">Dynamics</p>
+  <h2 class="section-title reveal">RAW<br/><span>NUMBERS</span></h2>
+
+  <div class="perf-layout">
+    <div class="speedometer-wrap reveal">
+      <canvas id="speedometer-canvas" width="360" height="360"></canvas>
+    </div>
+    <div class="stat-bars">
+      <div class="stat-row reveal">
+        <div class="stat-header">
+          <span class="stat-name">Acceleration</span>
+          <span class="stat-value">2.1s</span>
+        </div>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" style="background: linear-gradient(90deg,#00d4ff,#7b2fff); width:0%" data-target="98"></div></div>
+      </div>
+      <div class="stat-row reveal">
+        <div class="stat-header">
+          <span class="stat-name">Top Speed</span>
+          <span class="stat-value">340 km/h</span>
+        </div>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" style="background: linear-gradient(90deg,#7b2fff,#ff3cac); width:0%" data-target="90"></div></div>
+      </div>
+      <div class="stat-row reveal">
+        <div class="stat-header">
+          <span class="stat-name">Downforce</span>
+          <span class="stat-value">1,800N</span>
+        </div>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" style="background: linear-gradient(90deg,#ff3cac,#ff6a00); width:0%" data-target="85"></div></div>
+      </div>
+      <div class="stat-row reveal">
+        <div class="stat-header">
+          <span class="stat-name">Braking (100–0)</span>
+          <span class="stat-value">28m</span>
+        </div>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" style="background: linear-gradient(90deg,#ff6a00,#00d4ff); width:0%" data-target="96"></div></div>
+      </div>
+      <div class="stat-row reveal">
+        <div class="stat-header">
+          <span class="stat-name">Lateral G</span>
+          <span class="stat-value">1.6g</span>
+        </div>
+        <div class="stat-bar-bg"><div class="stat-bar-fill" style="background: linear-gradient(90deg,#00d4ff,#7b2fff); width:0%" data-target="80"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     CTA
+     ============================================================ -->
+<section id="cta">
+  <h2 class="cta-title reveal">YOUR<br/><span>APEX</span><br/>AWAITS</h2>
+  <p class="cta-sub reveal">Configure your machine. Define your legacy. Deliveries begin Q3 2025.</p>
+  <div class="cta-btns reveal">
+    <button class="btn-primary">Order Now</button>
+    <button class="btn-outline">Book Test Drive</button>
+  </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer>
+  <div class="footer-logo">APEX</div>
+  <ul class="footer-links">
+    <li><a href="#">Privacy</a></li>
+    <li><a href="#">Legal</a></li>
+    <li><a href="#">Press</a></li>
+    <li><a href="#">Careers</a></li>
+    <li><a href="#">Contact</a></li>
+  </ul>
+  <div class="footer-copy">© 2025 APEX Automotive. All rights reserved.</div>
+</footer>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+// ================================================================
+// GSAP ScrollTrigger init
+// ================================================================
+gsap.registerPlugin(ScrollTrigger);
+
+// ================================================================
+// CURSOR
+// ================================================================
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursor-ring');
+let mx=0, my=0, rx=0, ry=0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  gsap.to(cursor, { x: mx, y: my, duration: 0 });
+  gsap.to(cursorRing, { x: mx, y: my, duration: 0.15, ease:'power2.out' });
+});
+
+document.querySelectorAll('button, a, .color-dot, .car-tab').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.width = '20px'; cursor.style.height = '20px';
+    cursor.style.background = 'var(--accent2)';
+    cursorRing.style.width = '52px'; cursorRing.style.height = '52px';
+    cursorRing.style.borderColor = 'rgba(123,47,255,0.5)';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.width = '12px'; cursor.style.height = '12px';
+    cursor.style.background = 'var(--accent)';
+    cursorRing.style.width = '36px'; cursorRing.style.height = '36px';
+    cursorRing.style.borderColor = 'rgba(0,212,255,0.4)';
+  });
+});
+
+// ================================================================
+// LOADER
+// ================================================================
+(function runLoader() {
+  const bar = document.getElementById('loader-bar');
+  const pct = document.getElementById('loader-pct');
+  const loaderBrand = document.querySelector('.loader-brand');
+  let progress = 0;
+
+  gsap.to(loaderBrand, { opacity:1, y:0, duration:0.6, delay:0.1 });
+
+  const iv = setInterval(() => {
+    progress += Math.random() * 12;
+    if (progress >= 100) { progress = 100; clearInterval(iv); finishLoad(); }
+    bar.style.width = progress + '%';
+    pct.textContent = Math.floor(progress) + '%';
+  }, 80);
+
+  function finishLoad() {
+    setTimeout(() => {
+      gsap.to('#loader', {
+        opacity: 0, duration: 0.8, ease: 'power2.inOut',
+        onComplete: () => {
+          document.getElementById('loader').style.display = 'none';
+          playHeroIntro();
+        }
+      });
+    }, 400);
+  }
+})();
+
+// ================================================================
+// HERO ENTRANCE
+// ================================================================
+function playHeroIntro() {
+  const tl = gsap.timeline({ defaults: { ease:'power3.out' }});
+  tl.to('.hero-eyebrow', { opacity:1, y:0, duration:0.8 }, 0.1)
+    .to('.hero-title',   { opacity:1, y:0, duration:1.0 }, 0.3)
+    .to('.hero-sub',     { opacity:1, y:0, duration:0.8 }, 0.6)
+    .to('.hero-btns',    { opacity:1, y:0, duration:0.8 }, 0.8)
+    .to('.hero-stats',   { opacity:1, y:0, duration:0.8 }, 0.9)
+    .to('#scroll-hint',  { opacity:1, y:0, duration:0.6 }, 1.1);
+
+  // Animated number counters
+  gsap.to({val:0}, { val:2.1, duration:2.2, delay:1.2, ease:'power2.out',
+    onUpdate: function() {
+      document.getElementById('stat-spd').innerHTML = this.targets()[0].val.toFixed(1)+'<span>s</span>';
+    }
+  });
+  gsap.to({val:0}, { val:1020, duration:2.2, delay:1.3, ease:'power2.out',
+    onUpdate: function() {
+      document.getElementById('stat-hp').innerHTML = Math.round(this.targets()[0].val)+'<span>hp</span>';
+    }
+  });
+  gsap.to({val:0}, { val:340, duration:2.0, delay:1.4, ease:'power2.out',
+    onUpdate: function() {
+      document.getElementById('stat-top').innerHTML = Math.round(this.targets()[0].val)+'<span>+</span>';
+    }
+  });
+}
+
+// ================================================================
+// SCROLL REVEAL
+// ================================================================
+document.querySelectorAll('.reveal').forEach(el => {
+  // skip hero elements (animated separately)
+  if (el.closest('#hero')) return;
+  gsap.from(el, {
+    opacity:0, y:50, duration:0.9, ease:'power3.out',
+    scrollTrigger: { trigger: el, start:'top 88%', toggleActions:'play none none none' }
+  });
+});
+
+// NAV scroll effect
+ScrollTrigger.create({
+  start: 100,
+  onEnter: () => document.getElementById('nav').classList.add('scrolled'),
+  onLeaveBack: () => document.getElementById('nav').classList.remove('scrolled'),
+});
+
+// Stat bars
+document.querySelectorAll('.stat-bar-fill').forEach(bar => {
+  const target = bar.dataset.target;
+  ScrollTrigger.create({
+    trigger: bar,
+    start: 'top 90%',
+    onEnter: () => { bar.style.width = target + '%'; }
+  });
+});
+
+// ================================================================
+// THREE.JS — HERO CAR
+// ================================================================
+(function initHeroScene() {
+  const canvas = document.getElementById('hero-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.2;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 200);
+  camera.position.set(8, 3, 12);
+  camera.lookAt(0, 0.5, 0);
+
+  function resize() {
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Lighting
+  const ambient = new THREE.AmbientLight(0x0a0a1a, 2);
+  scene.add(ambient);
+
+  const keyLight = new THREE.DirectionalLight(0x00d4ff, 4);
+  keyLight.position.set(-6, 8, 4);
+  keyLight.castShadow = true;
+  scene.add(keyLight);
+
+  const fillLight = new THREE.DirectionalLight(0x7b2fff, 2);
+  fillLight.position.set(8, 2, -4);
+  scene.add(fillLight);
+
+  const rimLight = new THREE.DirectionalLight(0xff3cac, 1.5);
+  rimLight.position.set(0, -2, -8);
+  scene.add(rimLight);
+
+  const groundLight = new THREE.RectAreaLight(0x00d4ff, 1, 20, 20);
+  groundLight.position.set(0, -0.5, 0);
+  groundLight.rotation.x = -Math.PI/2;
+  scene.add(groundLight);
+
+  // Ground grid / reflection plane
+  const groundGeo = new THREE.PlaneGeometry(30, 30);
+  const groundMat = new THREE.MeshStandardMaterial({
+    color: 0x020212, roughness:0.1, metalness:0.9,
+    transparent:true, opacity:0.6
+  });
+  const ground = new THREE.Mesh(groundGeo, groundMat);
+  ground.rotation.x = -Math.PI/2;
+  ground.position.y = -1.5;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Grid lines on ground
+  const grid = new THREE.GridHelper(30, 30, 0x00d4ff, 0x0d0d2e);
+  grid.position.y = -1.49;
+  scene.add(grid);
+
+  // ── BUILD A SLEEK PROCEDURAL CAR ──
+  const carGroup = buildCar(0x00d4ff);
+  carGroup.position.y = -0.5;
+  scene.add(carGroup);
+
+  // Floating glow under car
+  const glowGeo = new THREE.PlaneGeometry(4, 2);
+  const glowMat = new THREE.MeshBasicMaterial({
+    color: 0x00d4ff, transparent:true, opacity:0.12, side:THREE.DoubleSide
+  });
+  const glow = new THREE.Mesh(glowGeo, glowMat);
+  glow.rotation.x = -Math.PI/2;
+  glow.position.set(0, -1.48, 0);
+  scene.add(glow);
+
+  // Particle field
+  const particles = buildParticles(scene);
+
+  // Animation
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.008;
+
+    carGroup.rotation.y = Math.sin(t * 0.3) * 0.15 + t * 0.08;
+    carGroup.position.y = -0.5 + Math.sin(t * 0.5) * 0.06;
+    glow.material.opacity = 0.08 + Math.sin(t) * 0.04;
+
+    // Particles drift
+    particles.rotation.y += 0.0005;
+
+    keyLight.intensity = 4 + Math.sin(t * 1.2) * 0.5;
+    fillLight.intensity = 2 + Math.cos(t * 0.8) * 0.3;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ================================================================
+// THREE.JS — SHOWCASE (interactive orbit)
+// ================================================================
+(function initShowcaseScene() {
+  const canvas = document.getElementById('showcase-canvas');
+  const wrap   = document.getElementById('showcase-canvas-wrap');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.4;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, wrap.offsetWidth/wrap.offsetHeight, 0.1, 100);
+  camera.position.set(6, 2, 9);
+  camera.lookAt(0, 0, 0);
+
+  function resize() {
+    camera.aspect = wrap.offsetWidth / wrap.offsetHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(wrap.offsetWidth, wrap.offsetHeight);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0x080820, 3));
+  const k = new THREE.DirectionalLight(0x00d4ff, 5); k.position.set(-4,6,3); scene.add(k);
+  const f = new THREE.DirectionalLight(0x7b2fff, 3); f.position.set(6,1,-3); scene.add(f);
+  const r = new THREE.DirectionalLight(0xffffff, 1.5); r.position.set(0,3,-6); scene.add(r);
+
+  // Grid
+  const grid = new THREE.GridHelper(20, 20, 0x00d4ff, 0x0d0d2e);
+  grid.position.y = -1.5;
+  scene.add(grid);
+
+  // Car models (3 variants)
+  let currentCar = null;
+  const carColors = [0x00d4ff, 0xff3cac, 0xf5f5f0];
+  const modelData = [
+    { color: 0x00d4ff, emissive: 0x004455 },
+    { color: 0xff3cac, emissive: 0x440022 },
+    { color: 0xaaaaaa, emissive: 0x111111 },
+  ];
+
+  function loadCar(idx, bodyColor) {
+    const col = bodyColor !== undefined ? bodyColor : modelData[idx].color;
+    const newCar = buildCar(col, modelData[idx].emissive);
+    newCar.position.y = -0.5;
+
+    if (currentCar) {
+      gsap.to(currentCar.position, { y: -3, duration:0.5, ease:'power2.in',
+        onComplete: () => { scene.remove(currentCar); currentCar = newCar; scene.add(newCar);
+          gsap.from(newCar.position, { y: 3, duration:0.6, ease:'back.out(1.5)' });
+          gsap.from(newCar.rotation, { y: -Math.PI, duration:0.8, ease:'power3.out' });
+        }
+      });
+    } else {
+      currentCar = newCar;
+      scene.add(newCar);
+    }
+    activeModel = idx;
+  }
+  loadCar(0);
+
+  // Tab switching
+  let activeModel = 0;
+  document.querySelectorAll('.car-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.car-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      loadCar(parseInt(tab.dataset.model));
+    });
+  });
+
+  // Color dot switching
+  document.querySelectorAll('.color-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+      dot.classList.add('active');
+      const hex = parseInt(dot.dataset.color);
+      loadCar(activeModel, hex);
+    });
+  });
+
+  // Orbit interaction
+  let isDragging=false, lastX=0, rotY=0, targetRotY=0, autoRotate=true;
+  canvas.addEventListener('mousedown', e => { isDragging=true; lastX=e.clientX; autoRotate=false; });
+  canvas.addEventListener('touchstart', e => { isDragging=true; lastX=e.touches[0].clientX; autoRotate=false; });
+  window.addEventListener('mouseup',   () => { isDragging=false; setTimeout(()=>autoRotate=true,2000); });
+  window.addEventListener('touchend',  () => { isDragging=false; setTimeout(()=>autoRotate=true,2000); });
+  window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    const dx = e.clientX - lastX;
+    targetRotY += dx * 0.008;
+    lastX = e.clientX;
+  });
+  window.addEventListener('touchmove', e => {
+    if (!isDragging) return;
+    const dx = e.touches[0].clientX - lastX;
+    targetRotY += dx * 0.008;
+    lastX = e.touches[0].clientX;
+  });
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.01;
+    if (autoRotate) targetRotY += 0.005;
+    rotY += (targetRotY - rotY) * 0.06;
+    if (currentCar) {
+      currentCar.rotation.y = rotY;
+      currentCar.position.y = -0.5 + Math.sin(t * 0.5) * 0.05;
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ================================================================
+// THREE.JS — INTERIOR (ambient rotating scene)
+// ================================================================
+(function initInteriorScene() {
+  const canvas = document.getElementById('interior-canvas');
+  const wrap   = document.getElementById('interior-canvas-wrap');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.9;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x04040f);
+  const camera = new THREE.PerspectiveCamera(60, wrap.offsetWidth/wrap.offsetHeight, 0.1, 100);
+  camera.position.set(0, 1.5, 4);
+  camera.lookAt(0, 1, 0);
+
+  function resize() {
+    camera.aspect = wrap.offsetWidth / wrap.offsetHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(wrap.offsetWidth, wrap.offsetHeight);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Interior environment
+  scene.add(new THREE.AmbientLight(0x050510, 5));
+  const strip1 = new THREE.PointLight(0x00d4ff, 6, 8); strip1.position.set(-1,2.5,0); scene.add(strip1);
+  const strip2 = new THREE.PointLight(0x7b2fff, 4, 8); strip2.position.set(1,2.5,0); scene.add(strip2);
+  const screen = new THREE.PointLight(0x00aaff, 3, 5); screen.position.set(0,1.3,-1.5); scene.add(screen);
+
+  // Cabin shell (simplified interior geometry)
+  const interiorGroup = new THREE.Group();
+
+  // Dashboard panel
+  const dashGeo = new THREE.BoxGeometry(3.5, 0.8, 0.3);
+  const dashMat = new THREE.MeshStandardMaterial({ color:0x0a0a1a, roughness:0.3, metalness:0.8 });
+  const dash = new THREE.Mesh(dashGeo, dashMat);
+  dash.position.set(0, 1.0, -2);
+  interiorGroup.add(dash);
+
+  // Main screen
+  const screenGeo = new THREE.BoxGeometry(2.6, 0.5, 0.05);
+  const screenMat = new THREE.MeshStandardMaterial({ color:0x0044aa, roughness:0.1, metalness:0.5, emissive:0x001133, emissiveIntensity:1 });
+  const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+  screenMesh.position.set(0, 1.15, -1.86);
+  interiorGroup.add(screenMesh);
+
+  // Screen glow plane
+  const glowGeo = new THREE.PlaneGeometry(2.6, 0.5);
+  const glowMat = new THREE.MeshBasicMaterial({ color:0x0099ff, transparent:true, opacity:0.15, side:THREE.DoubleSide });
+  const screenGlowMesh = new THREE.Mesh(glowGeo, glowMat);
+  screenGlowMesh.position.set(0, 1.15, -1.84);
+  interiorGroup.add(screenGlowMesh);
+
+  // Steering wheel
+  const steerRingGeo = new THREE.TorusGeometry(0.32, 0.03, 8, 40);
+  const steerMat = new THREE.MeshStandardMaterial({ color:0x111111, roughness:0.4, metalness:0.7 });
+  const steerRing = new THREE.Mesh(steerRingGeo, steerMat);
+  steerRing.position.set(-0.6, 0.95, -1.5);
+  steerRing.rotation.x = -0.35;
+  interiorGroup.add(steerRing);
+
+  // Steering spokes
+  for (let i=0; i<3; i++) {
+    const spokeGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.6, 6);
+    const spoke = new THREE.Mesh(spokeGeo, steerMat);
+    spoke.position.set(-0.6, 0.95, -1.5);
+    spoke.rotation.x = -0.35;
+    spoke.rotation.z = (i/3)*Math.PI*2;
+    interiorGroup.add(spoke);
+  }
+
+  // Seat (driver)
+  const seatGeo = new THREE.BoxGeometry(0.7, 1.0, 0.8);
+  const seatMat = new THREE.MeshStandardMaterial({ color:0x080808, roughness:0.6, metalness:0.3 });
+  const seat = new THREE.Mesh(seatGeo, seatMat);
+  seat.position.set(-0.55, 0.0, -0.8);
+  interiorGroup.add(seat);
+
+  // Seat back
+  const seatBackGeo = new THREE.BoxGeometry(0.7, 1.2, 0.12);
+  const seatBack = new THREE.Mesh(seatBackGeo, seatMat);
+  seatBack.position.set(-0.55, 0.6, -1.2);
+  seatBack.rotation.x = 0.08;
+  interiorGroup.add(seatBack);
+
+  // Accent trim strips (neon glow)
+  for (let i=0; i<6; i++) {
+    const trimGeo = new THREE.BoxGeometry(3.4, 0.02, 0.02);
+    const trimMat = new THREE.MeshBasicMaterial({ color: i%2===0 ? 0x00d4ff : 0x7b2fff });
+    const trim = new THREE.Mesh(trimGeo, trimMat);
+    trim.position.set(0, 0.85 + i*0.3, -1.85);
+    interiorGroup.add(trim);
+  }
+
+  // Ceiling LED strip
+  const ceilGeo = new THREE.BoxGeometry(3.4, 0.015, 0.015);
+  const ceilMat = new THREE.MeshBasicMaterial({ color:0x00d4ff });
+  const ceilStrip = new THREE.Mesh(ceilGeo, ceilMat);
+  ceilStrip.position.set(0, 2.5, -0.5);
+  interiorGroup.add(ceilStrip);
+
+  scene.add(interiorGroup);
+
+  // Particles
+  buildParticles(scene, 300, 3);
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.008;
+    // Gentle camera sway
+    camera.position.x = Math.sin(t * 0.2) * 0.3;
+    camera.position.y = 1.5 + Math.sin(t*0.15)*0.1;
+    camera.lookAt(0,1,0);
+
+    strip1.intensity = 5 + Math.sin(t*1.5)*1;
+    strip2.intensity = 3 + Math.cos(t*1.2)*1;
+    screen.intensity = 2 + Math.sin(t*2)*0.8;
+    screenGlowMesh.material.opacity = 0.12+Math.sin(t)*0.04;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ================================================================
+// SPEEDOMETER CANVAS (2D)
+// ================================================================
+(function initSpeedometer() {
+  const canvas = document.getElementById('speedometer-canvas');
+  const ctx = canvas.getContext('2d');
+  const cx = canvas.width/2, cy = canvas.height/2, r = 130;
+
+  let animVal = 0, targetVal = 0;
+  let animating = false;
+
+  ScrollTrigger.create({
+    trigger: '#performance',
+    start: 'top 70%',
+    onEnter: () => { targetVal = 295; startAnim(); }
+  });
+
+  function startAnim() {
+    if (animating) return;
+    animating = true;
+    const start = performance.now();
+    const duration = 2800;
+    function frame(now) {
+      const p = Math.min((now-start)/duration, 1);
+      const ease = 1-Math.pow(1-p, 3);
+      animVal = targetVal * ease;
+      draw();
+      if (p < 1) requestAnimationFrame(frame);
+      else animating = false;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function draw() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const maxSpeed = 340;
+    const startAngle = Math.PI * 0.75;
+    const endAngle   = Math.PI * 2.25;
+    const totalArc   = endAngle - startAngle;
+
+    // Outer dark ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, r+18, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Background arc
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, startAngle, endAngle);
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Progress arc
+    const progress = (animVal / maxSpeed) * totalArc;
+    const grad = ctx.createLinearGradient(cx-r,cy,cx+r,cy);
+    grad.addColorStop(0, '#00d4ff');
+    grad.addColorStop(0.5, '#7b2fff');
+    grad.addColorStop(1, '#ff3cac');
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, startAngle, startAngle + progress);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Glow effect on arc tip
+    const tipAngle = startAngle + progress;
+    const tipX = cx + Math.cos(tipAngle)*r;
+    const tipY = cy + Math.sin(tipAngle)*r;
+    const tipGlow = ctx.createRadialGradient(tipX,tipY,0, tipX,tipY,20);
+    tipGlow.addColorStop(0, 'rgba(0,212,255,0.6)');
+    tipGlow.addColorStop(1, 'rgba(0,212,255,0)');
+    ctx.beginPath();
+    ctx.arc(tipX, tipY, 20, 0, Math.PI*2);
+    ctx.fillStyle = tipGlow;
+    ctx.fill();
+
+    // Tick marks
+    for (let i=0; i<=maxSpeed; i+=20) {
+      const a = startAngle + (i/maxSpeed)*totalArc;
+      const isMajor = i%100===0;
+      const inner = r - (isMajor ? 20 : 12);
+      const outer = r - 5;
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a)*inner, cy+Math.sin(a)*inner);
+      ctx.lineTo(cx+Math.cos(a)*outer, cy+Math.sin(a)*outer);
+      ctx.strokeStyle = isMajor ? 'rgba(255,255,255,0.4)':'rgba(255,255,255,0.12)';
+      ctx.lineWidth = isMajor ? 2 : 1;
+      ctx.stroke();
+
+      if (isMajor) {
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        ctx.font = '600 10px Barlow Condensed, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const lr = r - 34;
+        ctx.fillText(i, cx+Math.cos(a)*lr, cy+Math.sin(a)*lr);
+      }
+    }
+
+    // Center speed display
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 62px Bebas Neue, sans-serif';
+    ctx.fillText(Math.round(animVal), cx, cy);
+    ctx.fillStyle = 'rgba(0,212,255,0.7)';
+    ctx.font = '300 13px Barlow Condensed, sans-serif';
+    ctx.letterSpacing = '0.3em';
+    ctx.fillText('KM/H', cx, cy+38);
+  }
+
+  draw();
+})();
+
+// ================================================================
+// HELPER: Build Procedural Car
+// ================================================================
+function buildCar(bodyColor = 0x00d4ff, emissiveColor = 0x004455) {
+  const group = new THREE.Group();
+
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: bodyColor,
+    roughness: 0.05, metalness: 0.95,
+    emissive: emissiveColor, emissiveIntensity: 0.2
+  });
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x001122, roughness:0.0, metalness:0.1, transparent:true, opacity:0.65
+  });
+  const rimMat = new THREE.MeshStandardMaterial({
+    color:0x222222, roughness:0.2, metalness:0.9
+  });
+  const tireMat = new THREE.MeshStandardMaterial({
+    color:0x080808, roughness:0.9, metalness:0
+  });
+  const lightMat = new THREE.MeshStandardMaterial({
+    color:0xffffff, emissive:0x00d4ff, emissiveIntensity:3, roughness:0.1
+  });
+  const darkMat = new THREE.MeshStandardMaterial({
+    color:0x0a0a1a, roughness:0.3, metalness:0.7
+  });
+
+  // === Main lower body ===
+  const bodyGeo = new THREE.BoxGeometry(3.8, 0.5, 1.7);
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  body.position.y = 0.25;
+  body.castShadow = true;
+  group.add(body);
+
+  // === Hood / Front slope ===
+  const hoodGeo = new THREE.BoxGeometry(1.4, 0.25, 1.65);
+  const hood = new THREE.Mesh(hoodGeo, bodyMat);
+  hood.position.set(1.2, 0.62, 0);
+  hood.rotation.z = -0.18;
+  group.add(hood);
+
+  // === Cabin top ===
+  const cabinGeo = new THREE.BoxGeometry(1.6, 0.55, 1.55);
+  const cabin = new THREE.Mesh(cabinGeo, bodyMat);
+  cabin.position.set(-0.2, 1.1, 0);
+  group.add(cabin);
+
+  // === Windshield ===
+  const windGeo = new THREE.BoxGeometry(0.06, 0.58, 1.45);
+  const wind = new THREE.Mesh(windGeo, glassMat);
+  wind.position.set(0.63, 1.08, 0);
+  wind.rotation.z = 0.5;
+  group.add(wind);
+
+  // === Rear glass ===
+  const rearGeo = new THREE.BoxGeometry(0.06, 0.55, 1.45);
+  const rear = new THREE.Mesh(rearGeo, glassMat);
+  rear.position.set(-0.98, 1.08, 0);
+  rear.rotation.z = -0.5;
+  group.add(rear);
+
+  // === Side windows ===
+  [-0.72, 0.72].forEach(z => {
+    const sideGeo = new THREE.BoxGeometry(1.45, 0.38, 0.04);
+    const side = new THREE.Mesh(sideGeo, glassMat);
+    side.position.set(-0.2, 1.15, z);
+    group.add(side);
+  });
+
+  // === Rear deck (spoiler base) ===
+  const deckGeo = new THREE.BoxGeometry(1.1, 0.2, 1.65);
+  const deck = new THREE.Mesh(deckGeo, bodyMat);
+  deck.position.set(-1.4, 0.6, 0);
+  group.add(deck);
+
+  // === Spoiler ===
+  const spoilerGeo = new THREE.BoxGeometry(0.08, 0.22, 1.9);
+  const spoiler = new THREE.Mesh(spoilerGeo, bodyMat);
+  spoiler.position.set(-1.85, 0.88, 0);
+  group.add(spoiler);
+  const spoilerWingGeo = new THREE.BoxGeometry(0.3, 0.04, 1.9);
+  const spoilerWing = new THREE.Mesh(spoilerWingGeo, bodyMat);
+  spoilerWing.position.set(-1.85, 1.0, 0);
+  group.add(spoilerWing);
+
+  // === Diffuser ===
+  const diffGeo = new THREE.BoxGeometry(0.7, 0.1, 1.65);
+  const diff = new THREE.Mesh(diffGeo, darkMat);
+  diff.position.set(-1.65, 0.1, 0);
+  diff.rotation.z = -0.3;
+  group.add(diff);
+
+  // === Front bumper ===
+  const bumpGeo = new THREE.BoxGeometry(0.12, 0.28, 1.6);
+  const bump = new THREE.Mesh(bumpGeo, darkMat);
+  bump.position.set(1.9, 0.22, 0);
+  group.add(bump);
+
+  // === Headlights ===
+  [0.55, -0.55].forEach(z => {
+    const hGeo = new THREE.BoxGeometry(0.12, 0.08, 0.28);
+    const h = new THREE.Mesh(hGeo, lightMat);
+    h.position.set(1.85, 0.44, z);
+    group.add(h);
+    // DRL strip
+    const drlGeo = new THREE.BoxGeometry(0.04, 0.04, 0.55);
+    const drl = new THREE.Mesh(drlGeo, lightMat);
+    drl.position.set(1.85, 0.36, z);
+    group.add(drl);
+  });
+
+  // === Taillights ===
+  [0.75, -0.75].forEach(z => {
+    const tlGeo = new THREE.BoxGeometry(0.04, 0.08, 0.18);
+    const tlMat = new THREE.MeshStandardMaterial({ color:0xff1a1a, emissive:0xff0000, emissiveIntensity:2 });
+    const tl = new THREE.Mesh(tlGeo, tlMat);
+    tl.position.set(-1.9, 0.48, z);
+    group.add(tl);
+  });
+  // Full-width LED taillight bar
+  const tailBarGeo = new THREE.BoxGeometry(0.04, 0.04, 1.65);
+  const tailBarMat = new THREE.MeshStandardMaterial({ color:0xff3333, emissive:0xff0000, emissiveIntensity:1.5 });
+  const tailBar = new THREE.Mesh(tailBarGeo, tailBarMat);
+  tailBar.position.set(-1.9, 0.38, 0);
+  group.add(tailBar);
+
+  // === Side skirts ===
+  [-0.87, 0.87].forEach(z => {
+    const skirtGeo = new THREE.BoxGeometry(3.0, 0.1, 0.04);
+    const skirt = new THREE.Mesh(skirtGeo, darkMat);
+    skirt.position.set(0.0, -0.0, z);
+    group.add(skirt);
+    // Neon accent on skirt
+    const neonGeo = new THREE.BoxGeometry(3.0, 0.015, 0.015);
+    const neonMat = new THREE.MeshBasicMaterial({ color: bodyColor });
+    const neon = new THREE.Mesh(neonGeo, neonMat);
+    neon.position.set(0.0, -0.02, z + (z>0 ? 0.03 : -0.03));
+    group.add(neon);
+  });
+
+  // === WHEELS ===
+  const wheelPositions = [
+    [1.15, -0.48, 1.0], [1.15, -0.48,-1.0],
+    [-1.15,-0.48, 1.0],[-1.15,-0.48,-1.0]
+  ];
+  wheelPositions.forEach(([x,y,z]) => {
+    // Tire
+    const tireGeo = new THREE.CylinderGeometry(0.44, 0.44, 0.28, 32);
+    const tire = new THREE.Mesh(tireGeo, tireMat);
+    tire.rotation.x = Math.PI/2;
+    tire.position.set(x, y, z);
+    tire.castShadow = true;
+    group.add(tire);
+
+    // Rim
+    const rimGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.3, 10);
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    rim.rotation.x = Math.PI/2;
+    rim.position.set(x, y, z);
+    group.add(rim);
+
+    // Rim spokes
+    for (let s=0; s<5; s++) {
+      const a = (s/5)*Math.PI*2;
+      const spokeGeo = new THREE.BoxGeometry(0.03, 0.52, 0.04);
+      const spoke = new THREE.Mesh(spokeGeo, rimMat);
+      spoke.position.set(x+Math.cos(a)*0.12, y+Math.sin(a)*0.12, z+0.08);
+      spoke.rotation.z = a;
+      group.add(spoke);
+    }
+
+    // Center cap
+    const capGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.32, 16);
+    const capMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness:0.95, roughness:0.1 });
+    const cap = new THREE.Mesh(capGeo, capMat);
+    cap.rotation.x = Math.PI/2;
+    cap.position.set(x, y, z);
+    group.add(cap);
+
+    // Brake caliper
+    const calGeo = new THREE.BoxGeometry(0.12, 0.2, 0.08);
+    const calMat = new THREE.MeshStandardMaterial({ color:0xcc2200, roughness:0.4, metalness:0.8 });
+    const cal = new THREE.Mesh(calGeo, calMat);
+    cal.position.set(x, y+0.2, z+(z>0?-0.18:0.18));
+    group.add(cal);
+  });
+
+  return group;
+}
+
+// ================================================================
+// HELPER: Particles
+// ================================================================
+function buildParticles(scene, count=600, spread=20) {
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(count*3);
+  for (let i=0; i<count*3; i++) positions[i] = (Math.random()-0.5)*spread;
+  geo.setAttribute('position', new THREE.BufferAttribute(positions,3));
+  const mat = new THREE.PointsMaterial({
+    color:0x00d4ff, size:0.04, transparent:true, opacity:0.4
+  });
+  const pts = new THREE.Points(geo, mat);
+  scene.add(pts);
+  return pts;
+}
+
+// ================================================================
+// PARALLAX on hero (mouse move)
+// ================================================================
+document.addEventListener('mousemove', e => {
+  const nx = (e.clientX/window.innerWidth  - 0.5) * 2;
+  const ny = (e.clientY/window.innerHeight - 0.5) * 2;
+  gsap.to('.hero-content', { x: nx*18, y: ny*8, duration:1.2, ease:'power2.out' });
+});
+</script>
+</body>
+</html>
